@@ -756,6 +756,7 @@ function renderHist() {
   el.innerHTML = html;
 }
 var AZAR_VISIBLE = false; // Revision World App: false oculta Predicciones y Damas. Cambiar a true para reactivarlos.
+if(!AZAR_VISIBLE){var _stAz=document.createElement('style');_stAz.textContent="[onclick*=\"go('damas')\"],[onclick*=\"go('pred')\"]{display:none!important}";document.head.appendChild(_stAz);}
 function go(page) {
   if (!AZAR_VISIBLE && (page === 'pred' || page === 'damas')) return;
   // proteccion anti-toque-accidental: no salir de Damas a media partida sin confirmar
