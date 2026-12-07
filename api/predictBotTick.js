@@ -465,16 +465,16 @@ async function notifyDragon(text) {
 // ============================================================
 const wrap = require('./_cors');
 module.exports = wrap(async (req, res) => {
-  // CANDADO (2026-12-07): este endpoint firma transacciones y gasta gas, y estaba abierto a
-  // cualquiera. Si CRON_KEY esta definida en Vercel, exige ?k=CRON_KEY (o header x-cron-key).
-  // Si no esta definida, aplica un enfriamiento de 45s por instancia para que no se pueda martillar.
+  // CANDADO (2026-12-07, ajustado): si CRON_KEY coincide, corre sin espera. Si no coincide o
+  // no esta configurada, NO se bloquea: se aplica un enfriamiento de 4 minutos. Asi un cron con
+  // la clave mal escrita sigue funcionando, y un atacante no puede martillar para gastar gas.
   {
     const _need = process.env.CRON_KEY;
     const _k = String((req.query && (req.query.k || req.query.key)) || (req.headers && req.headers['x-cron-key']) || '');
-    if (_need) { if (_k !== _need) return res.status(403).json({ status: 'no autorizado' }); }
-    else {
+    const _ok = !!_need && _k === _need;
+    if (!_ok) {
       const _last = Number(global.__BOT_LAST || 0);
-      if (Date.now() - _last < 45000) return res.status(200).json({ status: 'ok', skipped: 'cooldown' });
+      if (Date.now() - _last < 4 * 60 * 1000) return res.status(200).json({ status: 'ok', skipped: 'cooldown' });
       global.__BOT_LAST = Date.now();
     }
   }
