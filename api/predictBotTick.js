@@ -465,6 +465,20 @@ async function notifyDragon(text) {
 // ============================================================
 const wrap = require('./_cors');
 module.exports = wrap(async (req, res) => {
+  // CANDADO (2026-12-07): este endpoint firma transacciones y gasta gas, y estaba abierto a
+  // cualquiera. Si CRON_KEY esta definida en Vercel, exige ?k=CRON_KEY (o header x-cron-key).
+  // Si no esta definida, aplica un enfriamiento de 45s por instancia para que no se pueda martillar.
+  {
+    const _need = process.env.CRON_KEY;
+    const _k = String((req.query && (req.query.k || req.query.key)) || (req.headers && req.headers['x-cron-key']) || '');
+    if (_need) { if (_k !== _need) return res.status(403).json({ status: 'no autorizado' }); }
+    else {
+      const _last = Number(global.__BOT_LAST || 0);
+      if (Date.now() - _last < 45000) return res.status(200).json({ status: 'ok', skipped: 'cooldown' });
+      global.__BOT_LAST = Date.now();
+    }
+  }
+
   const body = (req.body && typeof req.body === 'object') ? req.body : {};
   const mode = String((body && body.mode) || '').toLowerCase();
 
