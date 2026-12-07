@@ -5,6 +5,8 @@
 // Sin el parámetro responde igual que siempre (el cliente no nota nada).
 // ¿Por qué aquí: Vercel Hobby permite máx 12 funciones y este proyecto ya está al tope.
 const wrap = require('./_cors');
+const _numLim = (v, d) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : d; };
+
 
 const APP = 'dragontrade';
 const PREFIX = '🐉 Dragon Trade';
@@ -77,7 +79,16 @@ async function despertarAgente(payload) {
 
 module.exports = wrap(async (req, res) => {
   const q = req.query || {};
-  if (q.vigia !== '1') return res.status(200).json({ ok: true, runtime: 'vercel', ts: Date.now() });
+  if (q.vigia !== '1') return res.status(200).json({ ok: true, runtime: 'vercel', ts: Date.now(),
+  // Auditoria 2026-12-07: reporta los limites REALES en efecto (sin secretos) para poder
+  // comprobar en vivo que las variables de Vercel entraron y que un valor invalido no las apaga.
+  premios: {
+    autopago: process.env.PRIZE_AUTOPAY !== '0',
+    max_cuenta: _numLim(process.env.PRIZE_MAX_CUENTA, 1),
+    max_pago: _numLim(process.env.PRIZE_MAX_PAGO, 1),
+    max_hora: _numLim(process.env.PRIZE_MAX_HORA, 5),
+    max_dia: _numLim(process.env.PRIZE_MAX_DIA, 20)
+  }});
 
   const now = Date.now();
 
